@@ -1,8 +1,9 @@
-import { generateReply } from "./chat.service.js";
+ import { generateReply } from "./chat.service.js";
+import { SYSTEM_PROMPTS } from "../../prompts/system.prompts.js";
 
 export const sendMessage = async (req, res) => {
   try {
-    const { message } = req.body || {};
+    const { message, mode = "general" } = req.body || {};
 
     if (typeof message !== "string" || !message.trim()) {
       return res.status(400).json({
@@ -11,10 +12,21 @@ export const sendMessage = async (req, res) => {
       });
     }
 
-    const reply = await generateReply(message.trim());
+    if (
+      typeof mode !== "string" ||
+      !Object.hasOwn(SYSTEM_PROMPTS, mode)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid AI mode",
+      });
+    }
+
+    const reply = await generateReply(message.trim(), mode);
 
     return res.status(200).json({
       success: true,
+      mode,
       reply,
     });
   } catch (error) {

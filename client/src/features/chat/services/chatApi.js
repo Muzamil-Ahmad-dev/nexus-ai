@@ -1,12 +1,18 @@
  const API_URL = import.meta.env.VITE_API_URL;
 
-export const sendMessage = async (message) => {
+export const sendMessage = async (
+  message,
+  mode = "general"
+) => {
   const response = await fetch(`${API_URL}/chat`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({
+      message,
+      mode,
+    }),
   });
 
   const data = await response.json();
