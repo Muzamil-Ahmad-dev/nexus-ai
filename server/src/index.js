@@ -1,16 +1,8 @@
-import ai from "./config/gemini.js";
+ import "dotenv/config";
+import app from "./app.js";
 
-async function testAI() {
-  try {
-    const response = await ai.models.generateContent({
-      model: process.env.GEMINI_MODEL,
-      contents: "Hello Gemini, welcome to Nexus AI!",
-    });
+const PORT = process.env.PORT || 5000;
 
-    console.log(response.text);
-  } catch (error) {
-    console.error(error.message);
-  }
-}
-
-testAI();
+app.listen(PORT, () => {
+  console.log(`Nexus AI server running on port ${PORT}`);
+});

@@ -1,9 +1,5 @@
- import React from 'react'
- 
- function App() {
-   return (
-     <div className=" bg-red-500">App</div>
-   )
- }
- 
- export default App
+ import ChatWindow from "./features/chat/components/ChatWindow";
+
+export default function App() {
+  return <ChatWindow />;
+}
