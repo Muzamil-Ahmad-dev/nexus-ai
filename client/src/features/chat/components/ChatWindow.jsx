@@ -1,12 +1,15 @@
-import { useState, useEffect, useRef } from "react";
+ import { useState, useEffect, useRef } from "react";
 import ChatMessage from "./ChatMessage";
 import ChatInput from "./ChatInput";
+import ModeSelector from "./ModeSelector";
 import { sendMessage } from "../services/chatApi";
 
 export default function ChatWindow() {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [mode, setMode] = useState("general");
+
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -19,6 +22,7 @@ export default function ChatWindow() {
     if (loading) return;
 
     setError("");
+
     setMessages((prev) => [
       ...prev,
       { role: "user", content: message },
@@ -27,7 +31,7 @@ export default function ChatWindow() {
     setLoading(true);
 
     try {
-      const reply = await sendMessage(message);
+      const reply = await sendMessage(message, mode);
 
       setMessages((prev) => [
         ...prev,
@@ -61,6 +65,13 @@ export default function ChatWindow() {
         </button>
       </header>
 
+      {/* AI Mode Selector */}
+      <ModeSelector
+        mode={mode}
+        onModeChange={setMode}
+        loading={loading}
+      />
+
       {/* Messages */}
       <main className="flex-1 overflow-y-auto p-6">
         <div className="mx-auto max-w-3xl space-y-4">
@@ -68,11 +79,19 @@ export default function ChatWindow() {
           {messages.length === 0 && (
             <div className="py-24 text-center">
               <h2 className="text-4xl font-bold">
-                Welcome to Nexus AI
+                {mode === "coding"
+                  ? "Coding Assistant"
+                  : mode === "writing"
+                  ? "Writing Assistant"
+                  : "Welcome to Nexus AI"}
               </h2>
 
               <p className="mt-3 text-slate-400">
-                How can I help you today?
+                {mode === "coding"
+                  ? "Let's build something amazing."
+                  : mode === "writing"
+                  ? "Let's create engaging content."
+                  : "How can I help you today?"}
               </p>
             </div>
           )}
