@@ -1,6 +1,6 @@
 import { DEFAULT_AI_SETTINGS } from "../../../config/ai.config";
 
-export default function AISettings({
+export default function SettingsAI({
   settings,
   onSettingsChange,
   loading,

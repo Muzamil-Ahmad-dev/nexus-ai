@@ -1,4 +1,4 @@
-
+﻿
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -8,7 +8,7 @@ import chatRoutes from "./modules/chat/chat.routes.js";
 import memoryRoutes from "./modules/memory/memory.routes.js";
 import structuredRoutes from "./modules/structured/structured.routes.js";
 import authRoutes from "./modules/auth/auth.routes.js";
-
+import conversationRoutes from "./modules/conversations/conversation.routes.js";
 import {
   requireAuth,
 } from "./middlewares/auth.middleware.js";
@@ -16,6 +16,7 @@ import {
 import {
   protectCSRF,
 } from "./middlewares/csrf.middleware.js";
+import taskPlanRoutes from "./modules/taskPlans/taskPlan.routes.js";
 
 const app = express();
 
@@ -52,5 +53,14 @@ app.use("/api/chat", requireAuth, chatRoutes);
 app.use("/api/memory", requireAuth, memoryRoutes);
 
 app.use("/api/structured", requireAuth, structuredRoutes);
-
+app.use(
+  "/api/conversations",
+  requireAuth,
+  conversationRoutes
+);
+app.use(
+  "/api/task-plans",
+  requireAuth,
+  taskPlanRoutes
+);
 export default app;

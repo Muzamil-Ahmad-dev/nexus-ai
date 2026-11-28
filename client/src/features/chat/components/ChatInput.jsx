@@ -1,16 +1,17 @@
- import { useState } from "react";
+﻿import { useState } from "react";
 
 export default function ChatInput({
   onSend,
   loading,
+  disabled = false,
   onStop,
 }) {
   const [message, setMessage] = useState("");
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleSubmit = (event) => {
+    event.preventDefault();
 
-    if (!message.trim() || loading) return;
+    if (!message.trim() || loading || disabled) return;
 
     onSend(message.trim());
     setMessage("");
@@ -28,8 +29,9 @@ export default function ChatInput({
         aria-label="Chat message"
         autoComplete="off"
         value={message}
-        disabled={loading}
-        onChange={(e) => setMessage(e.target.value)}
+        maxLength={10000}
+        disabled={loading || disabled}
+        onChange={(event) => setMessage(event.target.value)}
         placeholder="Ask Nexus AI anything..."
         className="min-w-0 flex-1 rounded-xl bg-slate-800 px-4 py-3 text-white outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
       />
@@ -40,12 +42,12 @@ export default function ChatInput({
           onClick={onStop}
           className="shrink-0 rounded-xl bg-red-600 px-5 py-3 text-white hover:bg-red-500"
         >
-          ■ Stop
+          Stop
         </button>
       ) : (
         <button
           type="submit"
-          disabled={!message.trim()}
+          disabled={!message.trim() || disabled}
           className="shrink-0 rounded-xl bg-indigo-600 px-6 py-3 text-white hover:bg-indigo-500 disabled:opacity-50"
         >
           Send
