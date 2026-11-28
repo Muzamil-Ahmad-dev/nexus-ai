@@ -1,3 +1,4 @@
+
 const API_URL = import.meta.env.VITE_API_URL;
 
 export const generateTaskPlan = async (goal, signal) => {
@@ -5,6 +6,8 @@ export const generateTaskPlan = async (goal, signal) => {
     `${API_URL}/structured/task-plan`,
     {
       method: "POST",
+
+      credentials: "include",
 
       headers: {
         "Content-Type": "application/json",
