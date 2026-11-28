@@ -4,7 +4,12 @@
 } from "./chat.service.js";
 
 import { SYSTEM_PROMPTS } from "../../prompts/system.prompts.js";
+
 import { validateAISettings } from "../../utils/validateAISettings.js";
+
+import { validateHistory } from "../../utils/validateHistory.js";
+
+import { CONTEXT_CONFIG } from "../../config/context.config.js";
 
 // Shared request validation
 const validateChatRequest = (body) => {
@@ -12,10 +17,15 @@ const validateChatRequest = (body) => {
     message,
     mode = "general",
     settings = {},
+    history = [],
   } = body || {};
 
   if (typeof message !== "string" || !message.trim()) {
     throw new Error("Message is required");
+  }
+
+  if (message.length > CONTEXT_CONFIG.MAX_MESSAGE_LENGTH) {
+    throw new Error("Message is too long");
   }
 
   if (
@@ -29,6 +39,7 @@ const validateChatRequest = (body) => {
     message: message.trim(),
     mode,
     settings: validateAISettings(settings),
+    history: validateHistory(history),
   };
 };
 
@@ -49,7 +60,8 @@ export const sendMessage = async (req, res) => {
     const reply = await generateReply(
       input.message,
       input.mode,
-      input.settings
+      input.settings,
+      input.history
     );
 
     return res.status(200).json({
@@ -101,7 +113,8 @@ export const streamMessage = async (req, res) => {
     const stream = await generateStreamingReply(
       input.message,
       input.mode,
-      input.settings
+      input.settings,
+      input.history
     );
 
     if (disconnected) return;
@@ -113,7 +126,11 @@ export const streamMessage = async (req, res) => {
       "application/x-ndjson; charset=utf-8"
     );
 
-    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader(
+      "Cache-Control",
+      "no-cache, no-transform"
+    );
+
     res.setHeader("X-Accel-Buffering", "no");
 
     res.flushHeaders();

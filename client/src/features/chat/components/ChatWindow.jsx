@@ -3,10 +3,15 @@
 import ChatMessage from "./ChatMessage";
 import ChatInput from "./ChatInput";
 import ModeSelector from "./ModeSelector";
-import AISettings from "./aiSettings.jsx";
+import AISettings from "./aiSettings";
 
 import { streamMessage } from "../services/chatApi";
+
+import { prepareHistory } from "../utils/prepareHistory";
+
 import { DEFAULT_AI_SETTINGS } from "../../../config/ai.config";
+
+import { CONTEXT_CONFIG } from "../../../config/context.config";
 
 export default function ChatWindow() {
   const [messages, setMessages] = useState([]);
@@ -24,14 +29,14 @@ export default function ChatWindow() {
   const bottomRef = useRef(null);
   const abortControllerRef = useRef(null);
 
-  // Auto scroll during streaming
+  // Auto scroll
   useEffect(() => {
     bottomRef.current?.scrollIntoView({
       behavior: loading ? "instant" : "smooth",
     });
   }, [messages, loading]);
 
-  // Cancel request when component unmounts
+  // Cleanup request on unmount
   useEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
@@ -40,6 +45,14 @@ export default function ChatWindow() {
 
   const handleSend = async (message) => {
     if (abortControllerRef.current) return;
+
+    if (message.length > CONTEXT_CONFIG.MAX_MESSAGE_LENGTH) {
+      setError("Message is too long");
+      return;
+    }
+
+    // Prepare previous conversation before adding new message
+    const history = prepareHistory(messages);
 
     setError("");
     setStopped(false);
@@ -52,7 +65,6 @@ export default function ChatWindow() {
     const userId = crypto.randomUUID();
     const assistantId = crypto.randomUUID();
 
-    // Add user message and empty assistant message
     setMessages((prev) => [
       ...prev,
       {
@@ -73,7 +85,6 @@ export default function ChatWindow() {
         mode,
         settings,
 
-        // Receive each streaming chunk
         (chunk) => {
           if (controller.signal.aborted) return;
 
@@ -89,7 +100,10 @@ export default function ChatWindow() {
           );
         },
 
-        controller.signal
+        controller.signal,
+
+        // Previous conversation context
+        history
       );
     } catch (error) {
       if (
@@ -101,7 +115,6 @@ export default function ChatWindow() {
         setError(error.message);
       }
     } finally {
-      // Remove empty assistant message if no text arrived
       setMessages((prev) =>
         prev.filter(
           (item) =>
@@ -110,16 +123,15 @@ export default function ChatWindow() {
       );
 
       setLoading(false);
+
       abortControllerRef.current = null;
     }
   };
 
-  // Stop streaming
   const handleStop = () => {
     abortControllerRef.current?.abort();
   };
 
-  // Reset current conversation
   const handleNewChat = () => {
     if (abortControllerRef.current) return;
 
@@ -133,9 +145,15 @@ export default function ChatWindow() {
 
       {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-6 py-4">
-        <h1 className="text-2xl font-bold text-indigo-400">
-          Nexus AI
-        </h1>
+        <div>
+          <h1 className="text-2xl font-bold text-indigo-400">
+            Nexus AI
+          </h1>
+
+          <p className="text-xs text-slate-400">
+            Context-aware AI Assistant
+          </p>
+        </div>
 
         <div className="flex gap-2">
           <button
@@ -176,6 +194,15 @@ export default function ChatWindow() {
           onSettingsChange={setSettings}
           loading={loading}
         />
+      )}
+
+      {/* Conversation information */}
+      {messages.length > 0 && (
+        <div className="border-b border-slate-800 px-6 py-2 text-center text-xs text-slate-400">
+          Conversation context enabled
+          {" • "}
+          {prepareHistory(messages).length} context messages
+        </div>
       )}
 
       {/* Chat messages */}
