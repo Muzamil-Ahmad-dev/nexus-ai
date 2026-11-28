@@ -1,62 +1,46 @@
- import { useState } from "react";
 
-import ChatWindow from "./features/chat/components/ChatWindow";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
 
-import TaskPlanner from "./features/planner/components/TaskPlanner";
+import { AuthProvider } from "./features/auth/context/AuthContext";
+
+import ProtectedRoute from "./features/auth/components/ProtectedRoute";
+import PublicRoute from "./features/auth/components/PublicRoute";
+
+import LoginPage from "./features/auth/pages/LoginPage";
+import RegisterPage from "./features/auth/pages/RegisterPage";
+
+import Workspace from "./components/Workspace";
 
 export default function App() {
-  const [activeFeature, setActiveFeature] = useState("chat");
-
-  const features = [
-    { id: "chat", label: "AI Chat" },
-    { id: "planner", label: "Task Planner" },
-  ];
-
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-slate-950 text-white">
+    <BrowserRouter>
+      <AuthProvider>
 
-      <nav className="flex shrink-0 gap-2 border-b border-slate-800 px-6 py-3">
+        <Routes>
 
-        {features.map((feature) => (
-          <button
-            key={feature.id}
-            aria-pressed={activeFeature === feature.id}
-            onClick={() => setActiveFeature(feature.id)}
-            className={`rounded-lg px-5 py-2 text-sm font-medium transition ${
-              activeFeature === feature.id
-                ? "bg-indigo-600 text-white"
-                : "bg-slate-800 text-slate-400 hover:bg-slate-700"
-            }`}
-          >
-            {feature.label}
-          </button>
-        ))}
+          <Route element={<PublicRoute />}>
+            <Route path="/login" element={<LoginPage />} />
 
-      </nav>
+            <Route path="/register" element={<RegisterPage />} />
+          </Route>
 
-      <div className="min-h-0 flex-1">
+          <Route element={<ProtectedRoute />}>
+            <Route path="/" element={<Workspace />} />
+          </Route>
 
-        <div
-          className={
-            activeFeature === "chat"
-              ? "h-full"
-              : "hidden"
-          }
-        >
-          <ChatWindow />
-        </div>
+          <Route
+            path="*"
+            element={<Navigate to="/" replace />}
+          />
 
-        <div
-          className={
-            activeFeature === "planner"
-              ? "h-full"
-              : "hidden"
-          }
-        >
-          <TaskPlanner />
-        </div>
+        </Routes>
 
-      </div>
-    </div>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }

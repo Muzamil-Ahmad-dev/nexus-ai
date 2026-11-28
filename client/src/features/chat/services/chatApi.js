@@ -1,4 +1,5 @@
- import { DEFAULT_AI_SETTINGS } from "../../../config/ai.config";
+
+import { DEFAULT_AI_SETTINGS } from "../../../config/ai.config";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -12,6 +13,8 @@ export const sendMessage = async (
 ) => {
   const response = await fetch(`${API_URL}/chat`, {
     method: "POST",
+
+    credentials: "include",
 
     headers: {
       "Content-Type": "application/json",
@@ -49,6 +52,8 @@ export const streamMessage = async (
 ) => {
   const response = await fetch(`${API_URL}/chat/stream`, {
     method: "POST",
+
+    credentials: "include",
 
     headers: {
       "Content-Type": "application/json",
