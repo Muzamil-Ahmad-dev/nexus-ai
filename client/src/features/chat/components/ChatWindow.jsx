@@ -3,10 +3,10 @@
 import ChatMessage from "./ChatMessage";
 import ChatInput from "./ChatInput";
 import ModeSelector from "./ModeSelector";
-import AISettings from "./aiSettings";
+import AISettings from "./aiSettings.jsx";
 
-import { sendMessage } from "../services/chatApi";
-import { DEFAULT_AI_SETTINGS } from "../../../../src/config/ai.config";
+import { streamMessage } from "../services/chatApi";
+import { DEFAULT_AI_SETTINGS } from "../../../config/ai.config";
 
 export default function ChatWindow() {
   const [messages, setMessages] = useState([]);
@@ -19,54 +19,113 @@ export default function ChatWindow() {
   });
 
   const [showSettings, setShowSettings] = useState(false);
+  const [stopped, setStopped] = useState(false);
 
   const bottomRef = useRef(null);
+  const abortControllerRef = useRef(null);
 
+  // Auto scroll during streaming
   useEffect(() => {
     bottomRef.current?.scrollIntoView({
-      behavior: "smooth",
+      behavior: loading ? "instant" : "smooth",
     });
   }, [messages, loading]);
 
+  // Cancel request when component unmounts
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
   const handleSend = async (message) => {
-    if (loading) return;
+    if (abortControllerRef.current) return;
 
     setError("");
+    setStopped(false);
+    setLoading(true);
 
+    const controller = new AbortController();
+
+    abortControllerRef.current = controller;
+
+    const userId = crypto.randomUUID();
+    const assistantId = crypto.randomUUID();
+
+    // Add user message and empty assistant message
     setMessages((prev) => [
       ...prev,
       {
+        id: userId,
         role: "user",
         content: message,
       },
+      {
+        id: assistantId,
+        role: "assistant",
+        content: "",
+      },
     ]);
 
-    setLoading(true);
-
     try {
-      const reply = await sendMessage(
+      await streamMessage(
         message,
         mode,
-        settings
+        settings,
+
+        // Receive each streaming chunk
+        (chunk) => {
+          if (controller.signal.aborted) return;
+
+          setMessages((prev) =>
+            prev.map((item) =>
+              item.id === assistantId
+                ? {
+                    ...item,
+                    content: item.content + chunk,
+                  }
+                : item
+            )
+          );
+        },
+
+        controller.signal
+      );
+    } catch (error) {
+      if (
+        error.name === "AbortError" ||
+        controller.signal.aborted
+      ) {
+        setStopped(true);
+      } else {
+        setError(error.message);
+      }
+    } finally {
+      // Remove empty assistant message if no text arrived
+      setMessages((prev) =>
+        prev.filter(
+          (item) =>
+            item.id !== assistantId || item.content
+        )
       );
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: reply,
-        },
-      ]);
-    } catch (error) {
-      setError(error.message);
-    } finally {
       setLoading(false);
+      abortControllerRef.current = null;
     }
   };
 
+  // Stop streaming
+  const handleStop = () => {
+    abortControllerRef.current?.abort();
+  };
+
+  // Reset current conversation
   const handleNewChat = () => {
+    if (abortControllerRef.current) return;
+
     setMessages([]);
     setError("");
+    setStopped(false);
   };
 
   return (
@@ -74,13 +133,11 @@ export default function ChatWindow() {
 
       {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-6 py-4">
-
         <h1 className="text-2xl font-bold text-indigo-400">
           Nexus AI
         </h1>
 
         <div className="flex gap-2">
-
           <button
             aria-expanded={showSettings}
             onClick={() =>
@@ -102,18 +159,17 @@ export default function ChatWindow() {
           >
             + New Chat
           </button>
-
         </div>
       </header>
 
-      {/* Assistant Modes */}
+      {/* Assistant modes */}
       <ModeSelector
         mode={mode}
         onModeChange={setMode}
         loading={loading}
       />
 
-      {/* AI Settings Panel */}
+      {/* AI settings */}
       {showSettings && (
         <AISettings
           settings={settings}
@@ -122,7 +178,7 @@ export default function ChatWindow() {
         />
       )}
 
-      {/* Chat Messages */}
+      {/* Chat messages */}
       <main className="flex-1 overflow-y-auto p-6">
         <div className="mx-auto max-w-3xl space-y-4">
 
@@ -142,39 +198,51 @@ export default function ChatWindow() {
             </div>
           )}
 
-          {messages.map((message, index) => (
-            <ChatMessage
-              key={index}
-              role={message.role}
-              content={message.content}
-            />
+          {messages.map((message) => (
+            message.content && (
+              <ChatMessage
+                key={message.id}
+                role={message.role}
+                content={message.content}
+              />
+            )
           ))}
 
           {loading && (
-            <p className="animate-pulse text-indigo-400">
-              Nexus AI is thinking...
+            <p className="animate-pulse text-sm text-indigo-400">
+              {messages.at(-1)?.content
+                ? "Generating response..."
+                : "Nexus AI is thinking..."}
+            </p>
+          )}
+
+          {stopped && (
+            <p className="text-sm text-slate-400">
+              Response stopped.
             </p>
           )}
 
           {error && (
-            <p className="rounded-lg bg-red-950 p-3 text-red-400">
+            <p
+              role="alert"
+              className="rounded-lg bg-red-950 p-3 text-red-400"
+            >
               {error}
             </p>
           )}
 
           <div ref={bottomRef} />
-
         </div>
       </main>
 
-      {/* Chat Input */}
+      {/* Chat input */}
       <div className="mx-auto w-full max-w-3xl">
         <ChatInput
           onSend={handleSend}
           loading={loading}
+          onStop={handleStop}
         />
       </div>
-
     </div>
   );
 }
