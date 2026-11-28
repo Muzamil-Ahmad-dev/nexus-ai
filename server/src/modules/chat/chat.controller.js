@@ -9,15 +9,17 @@ import { validateAISettings } from "../../utils/validateAISettings.js";
 
 import { validateHistory } from "../../utils/validateHistory.js";
 
+import { validateMemorySummary } from "../../utils/validateMemorySummary.js";
+
 import { CONTEXT_CONFIG } from "../../config/context.config.js";
 
-// Shared request validation
 const validateChatRequest = (body) => {
   const {
     message,
     mode = "general",
     settings = {},
     history = [],
+    summary = "",
   } = body || {};
 
   if (typeof message !== "string" || !message.trim()) {
@@ -40,10 +42,10 @@ const validateChatRequest = (body) => {
     mode,
     settings: validateAISettings(settings),
     history: validateHistory(history),
+    summary: validateMemorySummary(summary),
   };
 };
 
-// Normal chat controller
 export const sendMessage = async (req, res) => {
   let input;
 
@@ -61,7 +63,8 @@ export const sendMessage = async (req, res) => {
       input.message,
       input.mode,
       input.settings,
-      input.history
+      input.history,
+      input.summary
     );
 
     return res.status(200).json({
@@ -80,7 +83,6 @@ export const sendMessage = async (req, res) => {
   }
 };
 
-// Streaming chat controller
 export const streamMessage = async (req, res) => {
   let input;
 
@@ -114,7 +116,8 @@ export const streamMessage = async (req, res) => {
       input.message,
       input.mode,
       input.settings,
-      input.history
+      input.history,
+      input.summary
     );
 
     if (disconnected) return;

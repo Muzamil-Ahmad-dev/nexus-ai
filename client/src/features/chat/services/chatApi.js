@@ -7,7 +7,8 @@ export const sendMessage = async (
   message,
   mode = "general",
   settings = DEFAULT_AI_SETTINGS,
-  history = []
+  history = [],
+  summary = ""
 ) => {
   const response = await fetch(`${API_URL}/chat`, {
     method: "POST",
@@ -21,6 +22,7 @@ export const sendMessage = async (
       mode,
       settings,
       history,
+      summary,
     }),
   });
 
@@ -42,7 +44,8 @@ export const streamMessage = async (
   settings,
   onChunk,
   signal,
-  history = []
+  history = [],
+  summary = ""
 ) => {
   const response = await fetch(`${API_URL}/chat/stream`, {
     method: "POST",
@@ -56,6 +59,7 @@ export const streamMessage = async (
       mode,
       settings,
       history,
+      summary,
     }),
 
     signal,
