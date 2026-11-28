@@ -6,24 +6,30 @@ const API_URL = import.meta.env.VITE_API_URL;
 export const sendMessage = async (
   message,
   mode = "general",
-  settings = DEFAULT_AI_SETTINGS
+  settings = DEFAULT_AI_SETTINGS,
+  history = []
 ) => {
   const response = await fetch(`${API_URL}/chat`, {
     method: "POST",
+
     headers: {
       "Content-Type": "application/json",
     },
+
     body: JSON.stringify({
       message,
       mode,
       settings,
+      history,
     }),
   });
 
   const data = await response.json();
 
   if (!response.ok || !data.success) {
-    throw new Error(data.message || "Something went wrong");
+    throw new Error(
+      data.message || "Something went wrong"
+    );
   }
 
   return data.reply;
@@ -35,7 +41,8 @@ export const streamMessage = async (
   mode,
   settings,
   onChunk,
-  signal
+  signal,
+  history = []
 ) => {
   const response = await fetch(`${API_URL}/chat/stream`, {
     method: "POST",
@@ -48,6 +55,7 @@ export const streamMessage = async (
       message,
       mode,
       settings,
+      history,
     }),
 
     signal,
