@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef } from "react";
+﻿ import { useState, useEffect, useRef } from "react";
 
 import ChatMessage from "./ChatMessage";
 import ChatInput from "./ChatInput";
@@ -180,7 +180,7 @@ export default function ChatWindow() {
   };
 
   return (
-    <div className="flex h-dvh flex-col bg-slate-950 text-white">
+    <div className="flex h-full min-h-0 flex-col bg-slate-950 text-white">
 
       {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-6 py-4">
@@ -300,7 +300,7 @@ export default function ChatWindow() {
 
           {memory.messages.length} recent messages
 
-          {" â€¢ "}
+          {" \u2022 "}
 
           {memory.summary
             ? "Summary memory active"
@@ -308,7 +308,7 @@ export default function ChatWindow() {
 
           {compressing && (
             <span className="animate-pulse text-indigo-400">
-              {" â€¢ Compressing memory..."}
+              {" \u2022 Compressing memory..."}
             </span>
           )}
 
@@ -316,7 +316,7 @@ export default function ChatWindow() {
       )}
 
       {/* Chat messages */}
-      <main className="flex-1 overflow-y-auto p-6">
+      <main className="min-h-0 flex-1 overflow-y-auto p-6">
 
         <div className="mx-auto max-w-3xl space-y-4">
 
@@ -380,7 +380,7 @@ export default function ChatWindow() {
       </main>
 
       {/* Chat input */}
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="mx-auto w-full max-w-3xl shrink-0">
 
         <ChatInput
           onSend={handleSend}

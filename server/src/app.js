@@ -5,6 +5,8 @@ import chatRoutes from "./modules/chat/chat.routes.js";
 
 import memoryRoutes from "./modules/memory/memory.routes.js";
 
+import structuredRoutes from "./modules/structured/structured.routes.js";
+
 const app = express();
 
 app.use(
@@ -13,9 +15,12 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: "512kb" }));
+app.use(
+  express.json({
+    limit: "512kb",
+  })
+);
 
-// Health check
 app.get("/api/health", (req, res) => {
   res.json({
     success: true,
@@ -23,10 +28,10 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Chat routes
 app.use("/api/chat", chatRoutes);
 
-// Memory routes
 app.use("/api/memory", memoryRoutes);
+
+app.use("/api/structured", structuredRoutes);
 
 export default app;
