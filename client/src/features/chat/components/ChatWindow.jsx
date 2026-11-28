@@ -1,14 +1,24 @@
  import { useState, useEffect, useRef } from "react";
+
 import ChatMessage from "./ChatMessage";
 import ChatInput from "./ChatInput";
 import ModeSelector from "./ModeSelector";
+import AISettings from "./aiSettings";
+
 import { sendMessage } from "../services/chatApi";
+import { DEFAULT_AI_SETTINGS } from "../../../../src/config/ai.config";
 
 export default function ChatWindow() {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [mode, setMode] = useState("general");
+
+  const [settings, setSettings] = useState({
+    ...DEFAULT_AI_SETTINGS,
+  });
+
+  const [showSettings, setShowSettings] = useState(false);
 
   const bottomRef = useRef(null);
 
@@ -25,17 +35,27 @@ export default function ChatWindow() {
 
     setMessages((prev) => [
       ...prev,
-      { role: "user", content: message },
+      {
+        role: "user",
+        content: message,
+      },
     ]);
 
     setLoading(true);
 
     try {
-      const reply = await sendMessage(message, mode);
+      const reply = await sendMessage(
+        message,
+        mode,
+        settings
+      );
 
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: reply },
+        {
+          role: "assistant",
+          content: reply,
+        },
       ]);
     } catch (error) {
       setError(error.message);
@@ -44,35 +64,65 @@ export default function ChatWindow() {
     }
   };
 
+  const handleNewChat = () => {
+    setMessages([]);
+    setError("");
+  };
+
   return (
     <div className="flex h-dvh flex-col bg-slate-950 text-white">
 
       {/* Header */}
-      <header className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-6 py-4">
+
         <h1 className="text-2xl font-bold text-indigo-400">
           Nexus AI
         </h1>
 
-        <button
-          disabled={loading}
-          onClick={() => {
-            setMessages([]);
-            setError("");
-          }}
-          className="rounded-lg bg-slate-800 px-4 py-2 hover:bg-slate-700 disabled:opacity-50"
-        >
-          + New Chat
-        </button>
+        <div className="flex gap-2">
+
+          <button
+            aria-expanded={showSettings}
+            onClick={() =>
+              setShowSettings((prev) => !prev)
+            }
+            className={`rounded-lg px-4 py-2 ${
+              showSettings
+                ? "bg-indigo-600"
+                : "bg-slate-800 hover:bg-slate-700"
+            }`}
+          >
+            Settings
+          </button>
+
+          <button
+            disabled={loading}
+            onClick={handleNewChat}
+            className="rounded-lg bg-slate-800 px-4 py-2 hover:bg-slate-700 disabled:opacity-50"
+          >
+            + New Chat
+          </button>
+
+        </div>
       </header>
 
-      {/* AI Mode Selector */}
+      {/* Assistant Modes */}
       <ModeSelector
         mode={mode}
         onModeChange={setMode}
         loading={loading}
       />
 
-      {/* Messages */}
+      {/* AI Settings Panel */}
+      {showSettings && (
+        <AISettings
+          settings={settings}
+          onSettingsChange={setSettings}
+          loading={loading}
+        />
+      )}
+
+      {/* Chat Messages */}
       <main className="flex-1 overflow-y-auto p-6">
         <div className="mx-auto max-w-3xl space-y-4">
 
@@ -87,11 +137,7 @@ export default function ChatWindow() {
               </h2>
 
               <p className="mt-3 text-slate-400">
-                {mode === "coding"
-                  ? "Let's build something amazing."
-                  : mode === "writing"
-                  ? "Let's create engaging content."
-                  : "How can I help you today?"}
+                How can I help you today?
               </p>
             </div>
           )}
@@ -117,6 +163,7 @@ export default function ChatWindow() {
           )}
 
           <div ref={bottomRef} />
+
         </div>
       </main>
 
@@ -127,6 +174,7 @@ export default function ChatWindow() {
           loading={loading}
         />
       </div>
+
     </div>
   );
 }
