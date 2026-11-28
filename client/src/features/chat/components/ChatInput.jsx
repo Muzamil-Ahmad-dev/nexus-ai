@@ -1,6 +1,10 @@
  import { useState } from "react";
 
-export default function ChatInput({ onSend, loading }) {
+export default function ChatInput({
+  onSend,
+  loading,
+  onStop,
+}) {
   const [message, setMessage] = useState("");
 
   const handleSubmit = (e) => {
@@ -30,13 +34,23 @@ export default function ChatInput({ onSend, loading }) {
         className="min-w-0 flex-1 rounded-xl bg-slate-800 px-4 py-3 text-white outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
       />
 
-      <button
-        type="submit"
-        disabled={loading || !message.trim()}
-        className="shrink-0 rounded-xl bg-indigo-600 px-6 py-3 text-white hover:bg-indigo-500 disabled:opacity-50"
-      >
-        {loading ? "Wait..." : "Send"}
-      </button>
+      {loading ? (
+        <button
+          type="button"
+          onClick={onStop}
+          className="shrink-0 rounded-xl bg-red-600 px-5 py-3 text-white hover:bg-red-500"
+        >
+          ■ Stop
+        </button>
+      ) : (
+        <button
+          type="submit"
+          disabled={!message.trim()}
+          className="shrink-0 rounded-xl bg-indigo-600 px-6 py-3 text-white hover:bg-indigo-500 disabled:opacity-50"
+        >
+          Send
+        </button>
+      )}
     </form>
   );
 }

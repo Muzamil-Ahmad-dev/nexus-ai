@@ -1,53 +1,61 @@
- import { generateReply } from "./chat.service.js";
+ import {
+  generateReply,
+  generateStreamingReply,
+} from "./chat.service.js";
+
 import { SYSTEM_PROMPTS } from "../../prompts/system.prompts.js";
 import { validateAISettings } from "../../utils/validateAISettings.js";
 
+// Shared request validation
+const validateChatRequest = (body) => {
+  const {
+    message,
+    mode = "general",
+    settings = {},
+  } = body || {};
+
+  if (typeof message !== "string" || !message.trim()) {
+    throw new Error("Message is required");
+  }
+
+  if (
+    typeof mode !== "string" ||
+    !Object.hasOwn(SYSTEM_PROMPTS, mode)
+  ) {
+    throw new Error("Invalid AI mode");
+  }
+
+  return {
+    message: message.trim(),
+    mode,
+    settings: validateAISettings(settings),
+  };
+};
+
+// Normal chat controller
 export const sendMessage = async (req, res) => {
+  let input;
+
   try {
-    const {
-      message,
-      mode = "general",
-      settings = {},
-    } = req.body || {};
+    input = validateChatRequest(req.body);
+  } catch (error) {
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
 
-    if (typeof message !== "string" || !message.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Message is required",
-      });
-    }
-
-    if (
-      typeof mode !== "string" ||
-      !Object.hasOwn(SYSTEM_PROMPTS, mode)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid AI mode",
-      });
-    }
-
-    let validatedSettings;
-
-    try {
-      validatedSettings = validateAISettings(settings);
-    } catch (error) {
-      return res.status(400).json({
-        success: false,
-        message: error.message,
-      });
-    }
-
+  try {
     const reply = await generateReply(
-      message.trim(),
-      mode,
-      validatedSettings
+      input.message,
+      input.mode,
+      input.settings
     );
 
     return res.status(200).json({
       success: true,
-      mode,
-      settings: validatedSettings,
+      mode: input.mode,
+      settings: input.settings,
       reply,
     });
   } catch (error) {
@@ -57,5 +65,96 @@ export const sendMessage = async (req, res) => {
       success: false,
       message: "Failed to generate AI response",
     });
+  }
+};
+
+// Streaming chat controller
+export const streamMessage = async (req, res) => {
+  let input;
+
+  try {
+    input = validateChatRequest(req.body);
+  } catch (error) {
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+
+  let disconnected = false;
+
+  res.on("close", () => {
+    disconnected = true;
+  });
+
+  const writeChunk = (data) => {
+    if (
+      !disconnected &&
+      !res.writableEnded &&
+      !res.destroyed
+    ) {
+      res.write(JSON.stringify(data) + "\n");
+    }
+  };
+
+  try {
+    const stream = await generateStreamingReply(
+      input.message,
+      input.mode,
+      input.settings
+    );
+
+    if (disconnected) return;
+
+    res.status(200);
+
+    res.setHeader(
+      "Content-Type",
+      "application/x-ndjson; charset=utf-8"
+    );
+
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("X-Accel-Buffering", "no");
+
+    res.flushHeaders();
+
+    for await (const chunk of stream) {
+      if (disconnected) break;
+
+      const text = chunk.text;
+
+      if (text) {
+        writeChunk({
+          type: "delta",
+          text,
+        });
+      }
+    }
+
+    if (!disconnected) {
+      writeChunk({
+        type: "done",
+      });
+
+      res.end();
+    }
+  } catch (error) {
+    console.error("Streaming error:", error.message);
+
+    if (disconnected || res.destroyed) return;
+
+    if (!res.headersSent) {
+      return res.status(500).json({
+        success: false,
+        message: "Failed to start AI stream",
+      });
+    }
+
+    writeChunk({
+      type: "error",
+      message: "Failed to generate AI response",
+    });
+
+    res.end();
   }
 };
