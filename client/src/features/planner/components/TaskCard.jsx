@@ -9,6 +9,7 @@ export default function TaskCard({
   index,
   completed,
   onToggle,
+  disabled = false,
 }) {
   return (
     <div
@@ -22,8 +23,9 @@ export default function TaskCard({
           type="checkbox"
           checked={completed}
           onChange={onToggle}
+          disabled={disabled}
           aria-label={`Complete ${task.title}`}
-          className="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-indigo-500"
+          className="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
         />
 
         <div className="min-w-0 flex-1">
