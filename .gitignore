@@ -4,3 +4,6 @@ node_modules/
 !.env.example
 dist/
 nexus-cookies.txt
+
+# Private uploaded documents
+/server/storage/
