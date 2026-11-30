@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import ChatWindow from "../features/chat/components/ChatWindow";
 import TaskPlanner from "../features/planner/components/TaskPlanner";
+import KnowledgeBase from "../features/knowledge/components/KnowledgeBase.jsx";
 import { useAuth } from "../features/auth/context/AuthContext";
 
 export default function Workspace() {
@@ -15,6 +16,7 @@ export default function Workspace() {
   const features = [
     { id: "chat", label: "AI Chat" },
     { id: "planner", label: "Task Planner" },
+    { id: "knowledge", label: "Knowledge Base" },
   ];
 
   const handleLogout = async () => {
@@ -37,7 +39,7 @@ export default function Workspace() {
 
       <nav className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-6 py-3">
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {features.map((feature) => (
             <button
               key={feature.id}
@@ -99,6 +101,10 @@ export default function Workspace() {
 
         <div className={activeFeature === "planner" ? "h-full" : "hidden"}>
           <TaskPlanner />
+        </div>
+
+        <div className={activeFeature === "knowledge" ? "h-full" : "hidden"}>
+          <KnowledgeBase />
         </div>
 
       </div>

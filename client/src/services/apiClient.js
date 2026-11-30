@@ -1,4 +1,12 @@
-﻿const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = import.meta.env.VITE_API_URL;
+
+export const buildApiUrl = (endpoint) => {
+  if (!API_URL) {
+    throw new Error("API URL is not configured");
+  }
+
+  return `${API_URL.replace(/\/+$/, "")}${endpoint}`;
+};
 
 export const apiRequest = async (endpoint, options = {}) => {
   if (!API_URL) {
@@ -20,7 +28,7 @@ export const apiRequest = async (endpoint, options = {}) => {
   }
 
   const response = await fetch(
-    `${API_URL.replace(/\/+$/, "")}${endpoint}`,
+    buildApiUrl(endpoint),
     {
       ...requestOptions,
       credentials: "include",
@@ -70,7 +78,7 @@ export const apiFetch = (endpoint, options = {}) => {
   }
 
   return fetch(
-    `${API_URL.replace(/\/+$/, "")}${endpoint}`,
+    buildApiUrl(endpoint),
     {
       ...options,
       credentials: "include",
