@@ -1,119 +1,135 @@
+import { DEFAULT_AI_SETTINGS } from "../../../config/ai.config.js";
+import { apiRequest, apiFetch } from "../../../services/apiClient.js";
 
-import { DEFAULT_AI_SETTINGS } from "../../../config/ai.config";
+const buildPayload = (
+  message,
+  mode,
+  settings,
+  history,
+  summary,
+  conversationId
+) => {
+  if (conversationId) {
+    return {
+      message,
+      mode,
+      settings,
+      conversationId,
+    };
+  }
 
-const API_URL = import.meta.env.VITE_API_URL;
+  return {
+    message,
+    mode,
+    settings,
+    history,
+    summary,
+  };
+};
 
-// Normal chat API
 export const sendMessage = async (
   message,
   mode = "general",
   settings = DEFAULT_AI_SETTINGS,
   history = [],
-  summary = ""
+  summary = "",
+  conversationId = null
 ) => {
-  const response = await fetch(`${API_URL}/chat`, {
+  return apiRequest("/chat", {
     method: "POST",
-
-    credentials: "include",
-
-    headers: {
-      "Content-Type": "application/json",
-    },
-
-    body: JSON.stringify({
+    body: buildPayload(
       message,
       mode,
       settings,
       history,
       summary,
-    }),
+      conversationId
+    ),
   });
-
-  const data = await response.json();
-
-  if (!response.ok || !data.success) {
-    throw new Error(
-      data.message || "Something went wrong"
-    );
-  }
-
-  return data.reply;
 };
 
-// Streaming chat API
 export const streamMessage = async (
   message,
-  mode,
-  settings,
+  mode = "general",
+  settings = DEFAULT_AI_SETTINGS,
   onChunk,
   signal,
   history = [],
-  summary = ""
+  summary = "",
+  conversationId = null
 ) => {
-  const response = await fetch(`${API_URL}/chat/stream`, {
+  const response = await apiFetch("/chat/stream", {
     method: "POST",
-
-    credentials: "include",
-
     headers: {
       "Content-Type": "application/json",
+      Accept: "application/x-ndjson",
     },
-
-    body: JSON.stringify({
-      message,
-      mode,
-      settings,
-      history,
-      summary,
-    }),
-
+    body: JSON.stringify(
+      buildPayload(
+        message,
+        mode,
+        settings,
+        history,
+        summary,
+        conversationId
+      )
+    ),
     signal,
   });
 
   if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => null);
 
-    throw new Error(
-      data.message || "Failed to start AI stream"
+    const error = new Error(
+      data?.message || "Failed to stream AI response"
     );
+
+    error.status = response.status;
+
+    throw error;
   }
 
   if (!response.body) {
-    throw new Error("Streaming is not supported");
+    throw new Error("Streaming response is unavailable");
   }
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
 
   let buffer = "";
-  let completed = false;
+  let completion = null;
 
   const processLine = (line) => {
     if (!line.trim()) return;
 
-    const data = JSON.parse(line);
+    const event = JSON.parse(line);
 
-    if (data.type === "delta") {
-      onChunk(data.text);
+    if (event.type === "delta") {
+      if (typeof event.text !== "string") {
+        throw new Error("Invalid streaming chunk");
+      }
+
+      onChunk?.(event.text);
     }
 
-    if (data.type === "error") {
-      throw new Error(data.message);
+    if (event.type === "error") {
+      throw new Error(
+        event.message || "AI streaming failed"
+      );
     }
 
-    if (data.type === "done") {
-      completed = true;
+    if (event.type === "done") {
+      completion = event;
     }
   };
 
   try {
     while (true) {
+      signal?.throwIfAborted();
+
       const { done, value } = await reader.read();
 
-      if (done) {
-        buffer += decoder.decode();
-        break;
-      }
+      if (done) break;
 
       buffer += decoder.decode(value, {
         stream: true,
@@ -126,22 +142,28 @@ export const streamMessage = async (
       for (const line of lines) {
         processLine(line);
       }
-
-      if (completed) break;
     }
+
+    buffer += decoder.decode();
 
     if (buffer.trim()) {
       processLine(buffer);
     }
 
-    if (!completed) {
-      throw new Error("AI stream ended unexpectedly");
+    signal?.throwIfAborted();
+
+    if (!completion) {
+      throw new Error(
+        "Stream ended without completion"
+      );
     }
+
+    return completion;
   } finally {
     try {
       await reader.cancel();
     } catch {
-      // Stream may already be closed
+      // Reader may already be closed.
     }
 
     reader.releaseLock();
