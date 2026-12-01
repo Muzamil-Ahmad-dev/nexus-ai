@@ -26,7 +26,7 @@ export const normalizeText = (text) => {
   }
 
   const normalized = text
-    
+
     .replace(/\r\n?/g, "\n")
     .replace(/[\u2028\u2029]/g, "\n")
     .replace(/\f/g, "\n")
