@@ -1,4 +1,8 @@
-﻿import {
+import ExtractedTextPreview from "./ExtractedTextPreview.jsx";
+
+import DocumentActions from "./DocumentActions.jsx";
+
+import {
   formatFileSize,
 } from "../utils/formatFileSize.js";
 
@@ -13,7 +17,7 @@ const formatDate = (value) => {
 
   return Number.isNaN(date.getTime())
     ? "Not available"
-    : date.toLocaleString();
+    : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 };
 
 function DetailItem({ label, value }) {
@@ -23,7 +27,7 @@ function DetailItem({ label, value }) {
         {label}
       </dt>
 
-      <dd className="mt-1 break-all text-sm font-medium text-slate-200">
+      <dd className="mt-1 break-words text-sm font-medium text-slate-200">
         {value}
       </dd>
     </div>
@@ -35,6 +39,11 @@ export default function DocumentDetails({
   busy = false,
   onClose,
   onDelete,
+  processing = false,
+  onExtract,
+  onRetry,
+  onReextract,
+  onRefresh,
 }) {
   if (!document) return null;
 
@@ -121,12 +130,12 @@ export default function DocumentDetails({
 
         <DetailItem
           label="Characters"
-          value={document.characterCount ?? 0}
+          value={Number(document.characterCount ?? 0).toLocaleString()}
         />
 
         <DetailItem
           label="Chunks"
-          value={document.chunkCount ?? 0}
+          value={Number(document.chunkCount ?? 0).toLocaleString()}
         />
 
         <DetailItem
@@ -160,6 +169,22 @@ export default function DocumentDetails({
             {document.errorMessage}
           </div>
         )}
+
+      <DocumentActions
+        document={document}
+        busy={busy}
+        processing={processing}
+        onExtract={onExtract}
+        onRetry={onRetry}
+        onReextract={onReextract}
+        onRefresh={onRefresh}
+      />
+
+      <ExtractedTextPreview
+        key={`${document._id}:${document.processedAt ?? ""}`}
+        document={document}
+        busy={busy}
+      />
 
       <div className="border-t border-slate-800 pt-4">
 

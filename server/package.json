@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "nodemon src/index.js"
+    "dev": "nodemon src/index.js",
+    "test:extraction": "node --test --test-concurrency=1 tests/extraction/*.test.js"
   },
   "keywords": [],
   "author": "",
@@ -23,6 +24,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.1",
     "multer": "^2.5.0",
+    "pdf-parse": "2.4.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -1,0 +1,35 @@
+﻿export const EXTRACTION_CONFIG = Object.freeze({
+  MAX_PDF_PAGES: 500,
+
+  MAX_EXTRACTED_CHARACTERS: 2000000,
+
+  MIN_EXTRACTED_CHARACTERS: 1,
+
+  PROCESSING_TIMEOUT_MS: 60000,
+
+  MAX_CONCURRENT_EXTRACTIONS: 2,
+
+  MAX_EXTRACTIONS_PER_USER: 10,
+
+  RATE_LIMIT_WINDOW_MS: 15 * 60 * 1000,
+
+  PREVIEW_CHARACTER_LIMIT: 10000,
+
+  MAX_TEXT_PAGE_SIZE: 20000,
+
+  MAX_ERROR_MESSAGE_LENGTH: 1000,
+
+  EXTRACTION_VERSION: 1,
+
+  SUPPORTED_EXTENSIONS: Object.freeze([
+    ".pdf",
+    ".txt",
+  ]),
+
+  STATUS: Object.freeze({
+    UPLOADED: "uploaded",
+    PROCESSING: "processing",
+    READY: "ready",
+    FAILED: "failed",
+  }),
+});

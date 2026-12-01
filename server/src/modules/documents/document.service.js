@@ -6,6 +6,7 @@ import {
 } from "node:fs/promises";
 
 import Document from "./document.model.js";
+import DocumentText from "../extraction/documentText.model.js";
 
 import {
   DOCUMENT_CONFIG,
@@ -55,6 +56,7 @@ const sanitizeDocument = (document) => {
 
   delete data.storedName;
   delete data.checksum;
+  delete data.processingToken;
   delete data.userId;
 
   return data;
@@ -239,6 +241,11 @@ export const deleteDocument = async (
     const filePath = getStoragePath(
       document.storedName
     );
+
+    await DocumentText.deleteMany({
+      documentId: document._id,
+      userId,
+    });
 
     await removeStoredFile(filePath);
 
