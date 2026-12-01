@@ -1,4 +1,13 @@
-﻿import {
+import {
+  extractDocument,
+  retryDocumentExtraction,
+} from "../services/extractionApi.js";
+
+import {
+  EXTRACTION_CONFIG,
+} from "../config/extraction.config.js";
+
+import {
   useState,
   useRef,
   useEffect,
@@ -95,6 +104,14 @@ export const useDocuments = () => {
             ? mergeDocuments(previous, data.documents)
             : data.documents
         );
+
+        setSelectedDocument((previous) => {
+          if (!previous) return null;
+
+          return data.documents.find(
+            (item) => item._id === previous._id
+          ) ?? previous;
+        });
 
         setPagination(data.pagination);
 
@@ -384,6 +401,169 @@ export const useDocuments = () => {
     );
   };
 
+  const syncDocument = (document) => {
+    if (!mountedRef.current || !document?._id) {
+      return;
+    }
+
+    setDocuments((previous) =>
+      previous.map((item) =>
+        item._id === document._id
+          ? document
+          : item
+      )
+    );
+
+    setSelectedDocument((previous) =>
+      previous?._id === document._id
+        ? document
+        : previous
+    );
+  };
+
+  const processSelectedDocument = async (
+    action = "extract"
+  ) => {
+    if (
+      operationRef.current ||
+      listRequestRef.current ||
+      !mountedRef.current
+    ) {
+      return false;
+    }
+
+    if (!selectedDocument?._id) {
+      setError("Please select a document");
+      return false;
+    }
+
+    const documentId = selectedDocument._id;
+    const status = selectedDocument.status;
+    const STATUS = EXTRACTION_CONFIG.STATUS;
+
+    const allowed =
+      (action === "extract" &&
+        status === STATUS.UPLOADED) ||
+      (action === "retry" &&
+        status === STATUS.FAILED) ||
+      (action === "reextract" &&
+        status === STATUS.READY);
+
+    if (!allowed) {
+      setError(
+        "This extraction action is not available for the current document"
+      );
+
+      return false;
+    }
+
+    return runOperation(
+      action,
+      async (signal) => {
+        try {
+          const data =
+            action === "retry"
+              ? await retryDocumentExtraction(
+                  documentId,
+                  signal
+                )
+              : await extractDocument(
+                  documentId,
+                  {
+                    force: action === "reextract",
+                  },
+                  signal
+                );
+
+          signal.throwIfAborted();
+
+          if (!mountedRef.current) return;
+
+          if (
+            data.document?._id !== documentId ||
+            data.document.status !== STATUS.READY
+          ) {
+            throw new Error(
+              "Invalid extraction response"
+            );
+          }
+
+          syncDocument(data.document);
+
+          setNotice(
+            action === "retry"
+              ? "Document extraction retry completed"
+              : action === "reextract"
+                ? "Document re-extracted successfully"
+                : "Document text extracted successfully"
+          );
+
+        } catch (error) {
+          if (
+            mountedRef.current &&
+            !signal.aborted
+          ) {
+            try {
+              const latest = await getDocumentById(
+                documentId,
+                AbortSignal.any([
+                  signal,
+                  AbortSignal.timeout(10000),
+                ])
+              );
+
+              signal.throwIfAborted();
+
+              syncDocument(latest.document);
+
+            } catch {
+              // Preserve the original extraction error.
+            }
+          }
+
+          if (error.name === "TimeoutError") {
+            throw new Error(
+              "Extraction request timed out. Refresh the document to confirm its current status."
+            );
+          }
+
+          throw error;
+        }
+      }
+    );
+  };
+
+  const extractSelectedDocument = () =>
+    processSelectedDocument("extract");
+
+  const retrySelectedDocument = () =>
+    processSelectedDocument("retry");
+
+  const reextractSelectedDocument = () =>
+    processSelectedDocument("reextract");
+
+  const refreshSelectedDocument = async () => {
+    if (!selectedDocument?._id) {
+      return false;
+    }
+
+    const documentId = selectedDocument._id;
+
+    return runOperation(
+      "refresh-document",
+      async (signal) => {
+        const data = await getDocumentById(
+          documentId,
+          signal
+        );
+
+        signal.throwIfAborted();
+
+        syncDocument(data.document);
+      }
+    );
+  };
+
   const clearMessages = () => {
     setError("");
 
@@ -420,6 +600,17 @@ export const useDocuments = () => {
     selectDocument,
     closeDocument,
     removeDocument,
+
+    extractSelectedDocument,
+    retrySelectedDocument,
+    reextractSelectedDocument,
+    refreshSelectedDocument,
+
+    processing: [
+      "extract",
+      "retry",
+      "reextract",
+    ].includes(operation),
 
     clearMessages,
   };

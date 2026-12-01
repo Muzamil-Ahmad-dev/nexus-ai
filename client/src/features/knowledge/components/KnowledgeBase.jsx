@@ -1,4 +1,4 @@
-﻿import {
+import {
   useDocuments,
 } from "../hooks/useDocuments.js";
 
@@ -61,6 +61,12 @@ export default function KnowledgeBase() {
     selectDocument,
     closeDocument,
     removeDocument,
+
+    extractSelectedDocument,
+    retrySelectedDocument,
+    reextractSelectedDocument,
+    refreshSelectedDocument,
+    processing,
 
     clearMessages,
   } = useDocuments();
@@ -232,7 +238,7 @@ export default function KnowledgeBase() {
 
         <div className={`grid items-start gap-6 ${
           selectedDocument
-            ? "grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px]"
+            ? "grid-cols-1 lg:grid-cols-[minmax(0,1fr)_440px] xl:grid-cols-[minmax(0,1fr)_520px]"
             : "grid-cols-1"
         }`}>
 
@@ -255,6 +261,11 @@ export default function KnowledgeBase() {
               document={selectedDocument}
               busy={busy}
               onClose={closeDocument}
+              processing={processing}
+              onExtract={extractSelectedDocument}
+              onRetry={retrySelectedDocument}
+              onReextract={reextractSelectedDocument}
+              onRefresh={refreshSelectedDocument}
               onDelete={handleDelete}
             />
           )}

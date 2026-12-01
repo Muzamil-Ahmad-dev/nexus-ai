@@ -1,4 +1,4 @@
-﻿import mongoose from "mongoose";
+import mongoose from "mongoose";
 
 import {
   DOCUMENT_CONFIG,
@@ -90,6 +90,24 @@ const documentSchema = new mongoose.Schema(
       type: String,
       default: "",
       maxlength: 1000,
+    },
+
+    processingStartedAt: {
+      type: Date,
+      default: null,
+    },
+
+    processingAttempts: {
+      type: Number,
+      default: 0,
+      min: 0,
+      validate: Number.isInteger,
+    },
+
+    processingToken: {
+      type: String,
+      default: null,
+      select: false,
     },
 
     processedAt: {

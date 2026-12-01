@@ -12,6 +12,11 @@ import Message from "./modules/messages/message.model.js";
 import TaskPlan from "./modules/taskPlans/taskPlan.model.js";
 
 import Document from "./modules/documents/document.model.js";
+import DocumentText from "./modules/extraction/documentText.model.js";
+
+import {
+  recoverInterruptedProcessing,
+} from "./modules/extraction/processingRecovery.service.js";
 import { initializeDocumentStorage } from "./utils/documentStorage.js";
 
 const PORT = process.env.PORT || 5000;
@@ -30,6 +35,7 @@ const startServer = async () => {
       Message.init(),
       TaskPlan.init(),
       Document.init(),
+      DocumentText.init(),
     ]);
 
     console.log("User model initialized successfully");
@@ -37,6 +43,14 @@ const startServer = async () => {
     console.log("Message model initialized successfully");
     console.log("TaskPlan model initialized successfully");
     console.log("Document model initialized successfully");
+    console.log("DocumentText model initialized successfully");
+
+    const recovery = await recoverInterruptedProcessing();
+
+    console.log(
+      "Document processing recovery completed:",
+      recovery
+    );
 
     app.listen(PORT, () => {
       console.log(
